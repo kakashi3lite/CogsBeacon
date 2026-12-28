@@ -1,6 +1,6 @@
 # Pricing cross-check: genai-prices vs LiteLLM
 
-- Snapshot: `genai-prices-555477bbe2a5` (`data/pricing.json`)
+- Snapshot: `genai-prices-8ab48c28698b` (`data/pricing.json`)
 - LiteLLM: [`model_prices_and_context_window.json`](https://github.com/BerriAI/litellm/blob/f2e4a55c6a76cbeaa40993bba1306af6976609c1/model_prices_and_context_window.json) at commit `f2e4a55c6a76cbeaa40993bba1306af6976609c1`
 - Matching: exact, case-insensitive snapshot `model` id against the LiteLLM key; aliases and `match_prefixes` are not used; the LiteLLM `litellm_provider` must be in the same provider family as the snapshot provider.
 - Rates: USD per 1,000,000 tokens (LiteLLM per-token numbers are multiplied by 1,000,000).
@@ -10,27 +10,27 @@
 
 ## Summary
 
-Matched **203** of **2292** snapshot model entries; compared **727** fields (of which **135** long-context fields); **21** rows differ by more than 1%.
+Matched **212** of **2380** snapshot model entries; compared **770** fields (of which **152** long-context fields); **21** rows differ by more than 1%.
 
 | Provider | Snapshot entries | Matched | Fields compared | Rows > 1% |
 |---|---:|---:|---:|---:|
-| anthropic | 27 | 16 | 85 | 0 |
+| anthropic | 29 | 16 | 85 | 0 |
 | arcee | 12 | 0 | 0 | 0 |
 | avian | 24 | 0 | 0 | 0 |
-| aws | 130 | 73 | 250 | 0 |
+| aws | 141 | 79 | 268 | 0 |
 | azure | 22 | 0 | 0 | 0 |
-| baseten | 24 | 0 | 0 | 0 |
-| cerebras | 7 | 0 | 0 | 0 |
+| baseten | 26 | 0 | 0 | 0 |
+| cerebras | 8 | 0 | 0 | 0 |
 | cloudflare | 59 | 0 | 0 | 0 |
 | cohere | 15 | 5 | 8 | 0 |
 | cursor | 8 | 0 | 0 | 0 |
-| databricks | 21 | 0 | 0 | 0 |
+| databricks | 23 | 0 | 0 | 0 |
 | deepseek | 8 | 5 | 15 | 15 |
-| doubleword | 31 | 0 | 0 | 0 |
+| doubleword | 34 | 0 | 0 | 0 |
 | elevenlabs | 2 | 0 | 0 | 0 |
-| fireworks | 54 | 0 | 0 | 0 |
+| fireworks | 64 | 0 | 0 | 0 |
 | github-copilot | 47 | 0 | 0 | 0 |
-| google | 94 | 22 | 57 | 3 |
+| google | 98 | 22 | 57 | 3 |
 | groq | 34 | 0 | 0 | 0 |
 | huggingface_cerebras | 3 | 0 | 0 | 0 |
 | huggingface_fireworks-ai | 6 | 0 | 0 | 0 |
@@ -45,18 +45,18 @@ Matched **203** of **2292** snapshot model entries; compared **727** fields (of 
 | huggingface_together | 33 | 0 | 0 | 0 |
 | meta | 8 | 0 | 0 | 0 |
 | minimax | 11 | 0 | 0 | 0 |
-| mistral | 39 | 0 | 0 | 0 |
-| modal | 12 | 0 | 0 | 0 |
-| moonshotai | 16 | 0 | 0 | 0 |
-| novita | 116 | 0 | 0 | 0 |
-| openai | 114 | 81 | 310 | 1 |
+| mistral | 41 | 0 | 0 | 0 |
+| modal | 20 | 0 | 0 | 0 |
+| moonshotai | 17 | 0 | 0 | 0 |
+| novita | 118 | 0 | 0 | 0 |
+| openai | 119 | 84 | 335 | 1 |
 | openai-decisions | 1 | 0 | 0 | 0 |
-| openrouter | 808 | 0 | 0 | 0 |
-| ovhcloud | 28 | 0 | 0 | 0 |
-| perplexity | 27 | 1 | 2 | 2 |
-| quicksilverpro | 86 | 0 | 0 | 0 |
-| together | 101 | 0 | 0 | 0 |
-| typesafe | 2 | 0 | 0 | 0 |
+| openrouter | 823 | 0 | 0 | 0 |
+| ovhcloud | 30 | 0 | 0 | 0 |
+| perplexity | 29 | 1 | 2 | 2 |
+| quicksilverpro | 97 | 0 | 0 | 0 |
+| together | 105 | 0 | 0 | 0 |
+| typesafe | 3 | 0 | 0 | 0 |
 | voyageai | 24 | 0 | 0 | 0 |
 | x-ai | 19 | 0 | 0 | 0 |
 | zai | 19 | 0 | 0 | 0 |
