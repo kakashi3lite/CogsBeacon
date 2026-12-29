@@ -140,7 +140,9 @@ gh pr checks <integration PR> --repo kakashi3lite/CogsBeacon --watch   # CI, E2E
 ```
 
 - The sticky comment is written by a `workflow_run` companion. It is not a check on the pull request, so read the comment list as shown. It is the default-branch copy of `cogsbeacon-comment.yml` that runs; a change to that file on a branch is not exercised on the fork. Do not change either copy of it in this release.
-- Start the next branch only when the integration pull request is green on the merge commit, CodeQL included.
+- If E2E is green and the comment count is 0, read the companion's log: `gh run list --repo kakashi3lite/CogsBeacon --workflow cogsbeacon-comment.yml --limit 3`. A validation failure there (schema, marker, size, head SHA) is a bug in the pull request: fix it. A permissions failure is a repository setting, which is the owner's: report the comment as not verified and continue.
+- If CodeQL cannot start or upload on the fork because of a repository setting, report it as not run and continue; upstream runs it on the release pull request. A CodeQL finding is different: fix it.
+- Start the next branch only when the integration pull request is green on the merge commit.
 - Pull request body: findings fixed with their tests, findings dropped because their test passed on unmodified code, before and after values for every changed expectation, anything UNCONFIRMED, and the gate output.
 
 ## 6. The gate
@@ -210,13 +212,13 @@ Public items that tests or examples call, in addition to the list in `ADDENDUM.m
 
 ## 9. Regenerating derived files
 
-PR 0 adds `scripts/regen_derived.sh`. Every later pull request that changes output uses it, and so does the pricing workflow in PR 5.
+PR 0 adds `scripts/regen_derived.sh`, executable. Every later pull request that changes output uses it, and so does the pricing workflow in PR 5.
 
 ```sh
 #!/usr/bin/env bash
 # SPDX-License-Identifier: Apache-2.0
 # Regenerate every committed file that is derived from the code: the basic golden, the demo
-# reports, the sample comment and the site demo. Run from a clean tree.
+# reports, the sample comment and the site demo. Afterwards `git status` shows what changed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -243,7 +245,7 @@ cp "$demo/head/report.html" site/demo.html
 
 - Base before head: the head report stores the base report's digest.
 - `cargo run --example make_demo` rewrites the demo inputs. Do not run it unless the inputs are meant to change.
-- After running the script, `git status` must list only files this pull request is expected to change (see "Expected changes" in each part of section 10). Anything else is a stop.
+- After running the script, `git status` must list only files this pull request is expected to change (the table at the top of section 10). Anything else is a stop.
 
 ## 10. Pull requests
 
@@ -336,10 +338,10 @@ git ls-remote https://github.com/Dalecabra/CogsBeacon 'refs/tags/v<crate version
 ```
 
   The hint must say: use the line ending in `^{}` when there is one. For an annotated tag the plain line is the tag object, not the commit.
-- The producer is `examples/workflows/cogsbeacon.yml` through `include_str!`, with exactly three substitutions: the `uses: ./` line becomes `uses: Dalecabra/CogsBeacon@<sha> # v<crate version>`; the `usage:` block lists the detected usage files; the `evals:` block lists the detected eval files, and is removed with its key when none was found. The two header comment lines that tell the reader to make these edits are dropped. Everything else is byte-identical.
+- The producer is `examples/workflows/cogsbeacon.yml` through `include_str!`, with exactly these edits: the `uses: ./` line becomes `uses: Dalecabra/CogsBeacon@<sha> # v<crate version>`; the `usage:` block lists the detected usage files; the `evals:` block lists the detected eval files, and is removed with its key when none was found; and the two header comment lines that tell the reader to make these edits are dropped. Everything else is byte-identical.
 - The companion is `examples/workflows/cogsbeacon-comment.yml`, written byte for byte.
 - Paths: convert separators to `/` first, then accept only letters, digits, dot, underscore, hyphen and slash, and reject anything containing `${{`. Paths are relative to the scaffold directory.
-- Tests in `tests/init.rs`: detection; refusal leaves no file behind; the config digest; the generated producer equals the template once the three substitutions are reversed; both generated files pass the two pin rules, the one in `scripts/check.sh` and the stricter one in `ci.yml`; neither contains `pull_request_target`; the companion's `workflows:` list contains the producer's `name:`; and the child-process run of init, doctor, report and verify in a fresh directory with `CARGO_BIN_EXE_cogsbeacon`, each command given its own working directory.
+- Tests in `tests/init.rs`: detection; refusal leaves no file behind; the config digest; the generated producer equals the template once those edits are reversed; both generated files pass the two pin rules, the one in `scripts/check.sh` and the stricter one in `ci.yml`; neither contains `pull_request_target`; the companion's `workflows:` list contains the producer's `name:`; and the child-process run of init, doctor, report and verify in a fresh directory with `CARGO_BIN_EXE_cogsbeacon`, each command given its own working directory.
 
 ### 10.4 PR 3, feature attribution and trend (S11)
 
@@ -347,7 +349,7 @@ Order: `docs/EXPECTED_NUMBERS.md` first, then code, then `scripts/regen_derived.
 
 `summary.by_feature`:
 
-- The schema id stays `cogsbeacon/report@1`. Rows keep `key`, `effective_cost`, `requests` and `share_pct` and gain `measured_waste`, `measured_waste_pct` (null when the feature's cost is zero) and `largest_estimated` (null, or an object with `id`, `cost`, `low` and `high` taken from the ledger item). Expected values: the table in `ADDENDUM.md` section F.
+- The schema id stays `cogsbeacon/report@1`. Rows keep `key`, `effective_cost`, `requests` and `share_pct` and gain `measured_waste`, `measured_waste_pct` (null when the feature's cost is zero) and `largest_estimated`: null, or an object with `id`, `cost`, `low` and `high` holding this feature's own part of the ledger item whose estimated amount is largest for it. It is the feature's part, not the whole item: on the basic fixture `search` carries 0.001125 of the retry item, not 0.004125. Expected values: the table in `ADDENDUM.md` section F.
 - Test: the per-feature measured column sums to `waste.measured_total`.
 - `report.md`: a second collapsed `details` block after the existing one, inside the part that truncation drops, with ten rows plus one for the rest. Every tag goes through `render::esc`. `report.html` shows the same table.
 
@@ -361,12 +363,12 @@ RF-14:
 `--history`:
 
 - Add the flag to the argument structs of `report` and `verify` only, not to `Common`. Each `--history` takes exactly one file and may be repeated; a multi-value flag would swallow the positional report of `verify`.
-- Every file goes through the checked loader. The same digest twice, or the digest of the current report, is an input error. A history report with no window end is an input error.
+- Every file goes through the checked loader. The same digest passed twice is an input error. A history report with no window end is an input error.
 - History points are sorted by window end, then digest; the current run is last. Keep the latest 29 history points plus the current run.
 - Written only when the flag is given: `provenance.history`, a list of `{report_sha256}` in series order, and `trend` with `label`, an optional `note`, `points` (each with `report_sha256`, `window_end`, `cost_per_success` and `monthly_run_rate`, the last two a decimal string or null) and `cost_per_success_change_pct` (current against the previous point that has a value, or null). Without the flag neither key exists and the output is byte-identical to today's.
 - Label: the weakest label among the points' cost per success; ESTIMATED with a note when the points differ in pricing snapshot, config digest or tool version, or when a history window ends after the current one; NOT_AVAILABLE when fewer than two points have a value.
 - `analyze::build` keeps its six arguments. Add an entry point that takes the history, and compute the digest after the trend is in place.
-- `verify` recomputes the trend from the same `--history` files and fails with a named line when they differ.
+- `verify` checks that the `--history` files match `provenance.history`, recomputes the trend from them, and fails with a named line when they differ.
 - The renderers draw from `trend` alone. Sparkline: width 240, height 40, padding 4, coordinates in Decimal with one decimal place, colours through CSS classes, no `xmlns`. Oracle: two points 0.0510 and 0.0540 give `4.0,36.0 236.0,4.0` and +5.882353%. One point draws a dot; equal values draw a flat line at mid height.
 - `report.md`: one line under the headline table, inside the part that truncation keeps.
 - The demo is built without `--history` unless the owner says yes to decision D4.
@@ -404,7 +406,7 @@ Site and README: as in `PLAN.md` section 6.7.
 Pricing refresh, the last commit of the pull request:
 
 - Needs the network. If the price data cannot be fetched, skip the commit and report it; the release then ships the current snapshot.
-- Resolve the commit of `pydantic/genai-prices` first and pass that full SHA to the importer instead of `HEAD`: `cargo run --locked --example import_genai_prices -- --commit <sha>`, then `cargo run --locked --example crosscheck_litellm`, then `scripts/regen_derived.sh`.
+- Resolve the commit of `pydantic/genai-prices` first and pass that full SHA to the importer's `--commit` flag, so the run can be repeated: `cargo run --locked --example import_genai_prices -- --commit <sha>`. The workflow passes `HEAD`; if the importer accepts nothing else, run it that way and record the SHA it reports. Then `cargo run --locked --example crosscheck_litellm`, then `scripts/regen_derived.sh`.
 - Any importer change from RF-08 lands in this same commit.
 - If a spot check in `tests/pricing_snapshot.rs` fails, that is a finding. Change an expected price only after reading the provider's own page in this session and adding a source row with the URL, the date and the quote. If the page cannot be confirmed, drop the refresh commit and report the model and both prices.
 - Changelog: snapshot id, model count and fetched date before and after, and the demo digests before and after.
@@ -465,6 +467,6 @@ None of the owner-only steps is performed by the build: settling upstream pull r
 - `ADDENDUM.md` section C, last bullet, and `PLAN.md` sections 5.2 and 7, the MSRV row: replaced by section 6 here.
 - `ADDENDUM.md` section D and `PLAN.md` section 6.1: PR 1 is split into 1a and 1b; RF-25 is in PR 0; RF-14 is in PR 3.
 - `ADDENDUM.md` section E, F-05: the exact serialisation and the oracle values are in 10.2 here. F-08: see 10.2. F-12: "one escaper" depends on decision D1.
-- `ADDENDUM.md` section G, PR 2: "the action reference" is one of three substitutions (10.3). PR 4: `what-if@2` is emitted only with `--route` (10.5). PR 5: the verify box rules are in 10.6, including `--pricing` and the placeholders.
+- `ADDENDUM.md` section G, PR 2: "the action reference" is one of several edits to the template (10.3). PR 4: `what-if@2` is emitted only with `--route` (10.5). PR 5: the verify box rules are in 10.6, including `--pricing` and the placeholders.
 - `PLAN.md` section 6.3, the scale row: the test is not added to a CI leg.
 - `PLAN.md` section 3, the two rows that say to delete stale fork branches: void.
